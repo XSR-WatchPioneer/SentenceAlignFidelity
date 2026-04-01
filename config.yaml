@@ -1,0 +1,109 @@
+# 逐句对照翻译系统配置
+llm:
+  api_key: ""          # OpenAI 兼容 API Key
+  base_url: "https://dashscope.aliyuncs.com/compatible-mode/v1"         # API Base URL，留空则使用 OpenAI 默认地址
+  model: "qwen3.5-flash" # 模型名称
+
+  temperature: 0     # 温度参数。建议为0。
+
+parallel:
+  max_parallel_chapters: 4   # 最多同时处理多少个章节
+  batch_word_limit: 800      # 每个翻译批次最多包含多少单词
+
+
+sentence_split:
+  max_parallel_splits: 4    # 最多同时进行多少个分句任务
+  split_max_retries: 0      # LLM 分句失败时最多重试几次
+  min_word_count: 50        # 低于这个词数的段落不分句，直接当成一个整体处理
+  llm:                      # 给分句阶段单独指定模型；如果不填，就复用主翻译模型
+    api_key: ""          # OpenAI 兼容 API Key
+    base_url: "https://dashscope.aliyuncs.com/compatible-mode/v1"         # API Base URL，留空则使用 OpenAI 默认地址
+    model: "qwen3.5-flash" # 模型名称
+    temperature: 0.2     # 温度参数
+
+pdf_to_markdown:
+  provider: "mineru"         # 使用哪个 PDF 解析服务，目前支持 mineru 和 glm_ocr
+  overwrite_existing_md: true # 如果已经存在同名 Markdown，是否覆盖
+  continue_on_error: true # 某个文件失败后是否继续处理后面的文件
+  poll_interval_seconds: 5 # 轮询 PDF 解析任务状态的间隔
+  poll_timeout_seconds: 300 # 等待 PDF 解析完成的超时时间
+
+  mineru:                    # MinerU 相关参数
+    api_key: ""
+    language: "en"
+    model_version: "vlm"
+    api_base_url: "https://mineru.net/api/v4"
+    is_ocr: false
+    enable_formula: true
+    enable_table: true
+  glm_ocr:                   # GLM OCR 相关参数
+    api_key: ""
+    api_base_url: "https://open.bigmodel.cn/api/paas/v4"
+    model: "glm-ocr"
+    return_crop_images: true
+    need_layout_visualization: false
+
+context:
+  history_rounds: 2          # 每个章节保留多少轮历史翻译结果。作用是让同一章节前后术语更统一
+
+retry:
+  max_retries: 2             # 失败后最多重试几次。接口偶尔超时或返回格式不稳定可以适当调大
+  retry_delay: 1             # 第一次重试前等待多久
+  backoff_factor: 2          # 每次重试等待时间的放大倍数
+
+heading:
+  enable_correction: true    # 是否启用标题校正。开启后大模型先整理标题层级并翻译，建议开启
+
+translate_ref: false         # 默认不翻译参考文献部分，连参考文献也一起翻译则设为 true
+
+logging:
+  level: "INFO"              # 日志级别，可选 DEBUG/INFO/WARNING/ERROR。新手建议用 INFO
+
+timeout:
+  llm_call: 120              # 单次大模型调用超时时间（秒）
+
+prompts:                     # 存放提示词模板，包括翻译、分句、标题校正。通常不需要改
+  translation:
+    system: |
+      # Role
+      你是一个专业的翻译专家，精通源语言与目标语言的文化背景与语言习惯。
+
+      # Task
+      我将为你提供一个包含多个对象的 YAML 数组。每个对象包含 id 和 text 两个字段。请你将 text 字段中的英文翻译成中文，并保持输出格式与输入完全一致。
+
+      # Constraints
+      1. **格式保持：** 必须返回合法的 YAML 格式，直接给出结果，不需要代码块等多余的回答。
+      2. **字面量块：** 所有的 `text` 字段翻译后，必须继续使用 YAML 的字面量块标示符（`|`）来包裹文本。
+      3. **ID 不变：** 请确保翻译后的 `id` 与原数据一一对应，不要遗漏或更改id，即使英文原文在某个id处中断，翻译也必须在该处对应中断，严禁合并或拆分对象。
+
+  sentence_split:
+    system: "You are a professional paragraph splitting assistant. Please split the paragraph provided by the user into individual sentences, with each sentence occupying a separate line. Requirements: only split sentences, do not modify the original content; output text only, strictly prohibit the use of code blocks or unnecessary explanations."
+    user: |
+      Please process the following paragraph.
+
+      {text}
+
+  heading_correction:
+    system: |
+      你是一名Markdown标题翻译和整理专家。以下是学术论文的Markdown标题列表。请翻译标题并根据学术论文的结构调整标题的层级（#的数量），使它们之间的关系合理。
+      
+      要求：
+      1. 标题总数必须与输入完全一致。
+      2. 每行一个标题，直接输出结果。
+      3. 将章节标题和论文标题都设为一级标题。
+      4. 不要输出任何解释或附加信息。
+      
+      例如
+      输入：
+      # METHODS
+      # Full-scale Skip Connections
+      # Full-scale Deep Supervision
+      
+      输出：
+      # 方法
+      ## 全尺度跳跃连接
+      ## 全尺度深度监督
+    user: |
+      {headings}
+    preserve_original_title: true # 是否保留原始标题文本
+    rebalance_top_level_headings: true # 是否重新平衡一级标题数量

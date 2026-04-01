@@ -1,0 +1,89 @@
+# === 逐句对照翻译项目 gitignore ===
+
+# --- 首先忽略所有内容 ---
+*
+
+# --- 忽略特定文件及文件夹（必须在白名单规则之前） ---
+test/_artifacts
+/config_XGA.yaml
+中间结果_*/
+**/中间结果_*/
+编码文档/
+测试文档/
+/*.md
+
+# --- 核心保留规则 (确保追踪用户指定的文件类型) ---
+# 用户指定：代码 (*.py), 配置 (*.yaml, *.json), 仅README.md
+!*.py
+!*.yaml
+!*.yml
+!*.json
+!*.toml
+!*.ini
+!LICENSE
+!/.gitignore
+!src/
+!test/
+!README.md
+
+
+# --- 编程语言相关 ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# --- 虚拟环境 ---
+.venv
+venv
+ENV
+env/
+venv.bak/
+ENV.bak/
+
+# --- IDE 与 编辑器相关 ---
+.idea/
+.vscode/
+.agents/
+.gemini/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# --- 运行日志与临时文件 ---
+*.log
+tmp/
+temp/
+out/
+debug/
+.cache/
+.pytest_cache/
+.coverage
+htmlcov/
+nosetests.xml
+coverage.xml
+*.cover
+*.py,cover
+
+
+
